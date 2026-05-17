@@ -1,0 +1,26 @@
+# Lexicon normalization for preprocessing
+version: "1.0"
+
+phrases:
+  "can't log in": "cannot login"
+  "won't let me": "does not allow"
+  "doesn't work": "not functioning"
+  "messed up": "error occurred"
+
+chat_words:
+  "u": "you"
+  "ur": "your"
+  "pls": "please"
+  "thx": "thanks"
+  "bc": "because"
+  "idk": "I don't know"
+  "tbh": "to be honest"
+  "asap": "as soon as possible"
+  "fyi": "for your information"
+
+emoticons:
+  ":)": "happy"
+  ":(": "sad"
+  ":D": "very happy"
+  ":/": "confused"
+  "<3": "love"

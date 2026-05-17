@@ -1,0 +1,24 @@
+# Topic taxonomy — constrained classification
+# LLM must choose from these topics only
+version: "1.0"
+items:
+  - billing inquiry
+  - payment issue
+  - account access
+  - password reset
+  - subscription change
+  - cancellation request
+  - technical error
+  - feature request
+  - integration issue
+  - data export
+  - onboarding help
+  - compliance question
+  - refund request
+  - service outage
+  - performance issue
+  - security concern
+  - user permissions
+  - api issue
+  - mobile app issue
+  - general inquiry
