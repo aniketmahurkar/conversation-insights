@@ -1,24 +1,25 @@
-# Topic taxonomy — constrained classification
-# LLM must choose from these topics only
+# Topic taxonomy — domain-agnostic categories
+# Applicable to any industry: SaaS, e-commerce, fintech, telecom, etc.
+# Customize by adding/removing items for your domain.
 version: "1.0"
 items:
-  - billing inquiry
-  - payment issue
-  - account access
-  - password reset
-  - subscription change
-  - cancellation request
-  - technical error
-  - feature request
-  - integration issue
-  - data export
-  - onboarding help
-  - compliance question
-  - refund request
-  - service outage
-  - performance issue
-  - security concern
-  - user permissions
-  - api issue
-  - mobile app issue
-  - general inquiry
+  - account management
+  - billing and payments
+  - order status
+  - shipping and delivery
+  - returns and refunds
+  - product defect
+  - feature question
+  - setup and onboarding
+  - login and authentication
+  - data and privacy
+  - performance and speed
+  - integration and compatibility
+  - subscription and plan change
+  - cancellation
+  - outage and downtime
+  - documentation gap
+  - feedback and suggestion
+  - compliance and legal
+  - pricing inquiry
+  - general question

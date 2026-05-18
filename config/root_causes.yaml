@@ -1,18 +1,21 @@
-# Root cause taxonomy — constrained classification
+# Root cause taxonomy — domain-agnostic
+# Classifies WHY an issue occurred, not WHAT the issue is.
 version: "1.0"
 items:
-  - system bug
+  - software bug
   - configuration error
-  - user error
+  - user misunderstanding
   - missing documentation
   - process gap
   - training gap
-  - third party dependency
-  - capacity limitation
+  - third-party dependency
+  - capacity or scaling issue
   - design limitation
   - data inconsistency
-  - permission misconfiguration
-  - network issue
-  - deprecated feature
-  - unclear ui
-  - policy confusion
+  - permission or access error
+  - network or infrastructure
+  - deprecated or changed feature
+  - unclear interface
+  - policy or terms confusion
+  - delayed communication
+  - manual process failure

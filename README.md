@@ -1,51 +1,85 @@
 # conversation-insights
 
-**Extract structured analytics from unstructured conversations at scale.**
+**Extract structured analytics from unstructured conversations — any industry, any domain.**
 
-A production-grade NLP pipeline that uses LLMs to extract structured, taxonomy-constrained insights from customer support conversations — topics, sentiment, root causes, resolution status, churn risk, and more.
+A production-grade NLP pipeline that uses LLMs to extract structured, taxonomy-constrained insights from text conversations. Works across e-commerce, telecom, SaaS, fintech, healthcare, travel, and any other domain.
 
-## Architecture
+## What It Extracts
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    Pipeline Orchestrator                          │
-│                    (ThreadPoolExecutor)                           │
-├──────────┬──────────────┬──────────────┬───────────────────────┤
-│ Preprocess│  LLM Batch   │ Parse Output │  Usage Logger          │
-│           │              │              │                        │
-│ • HTML    │ • Cached     │ • Schema     │ • Token tracking       │
-│ • Emoji   │   prefix     │   normalize  │ • Cost estimation      │
-│ • Lexicon │ • Per-row    │ • Expand to  │ • Success rates        │
-│ • Chat    │   suffix     │   records    │ • JSONL + summary      │
-│   words   │ • JSON out   │              │                        │
-└──────────┴──────────────┴──────────────┴───────────────────────┘
-```
+From any conversation, the pipeline produces:
 
-### Key Design Patterns
-
-| Pattern | Implementation |
-|---------|---------------|
-| **Cached prefix + per-row suffix** | Static system prompt (taxonomy, rules) cached once; only transcript varies per call |
-| **Taxonomy-constrained classification** | Topics and root causes must match YAML-defined allowlists |
-| **Concurrent batch processing** | ThreadPoolExecutor with configurable workers (default: 10) |
-| **Structured JSON output** | Enforced schema with graceful fallback for missing fields |
-| **Deterministic preprocessing** | Text cleanup only — no label inference before LLM |
-| **Usage logging** | Per-row token tracking, cost estimation, success rates |
+| Field | Description |
+|-------|-------------|
+| summary | 1-3 sentence summary |
+| sentiment | Positive / Negative / Neutral |
+| intent | get help, complain, request change, cancel, etc. |
+| primary_topic | Classified from your taxonomy |
+| root_cause | Why the issue occurred (People/Process/Product/Technology) |
+| resolution_status | resolved / unresolved / partial |
+| churn_risk | High / Medium / none |
+| quality_score | 1-5 interaction quality |
+| keywords | Key terms for search/aggregation |
+| + 10 more fields | See full schema below |
 
 ## Quick Start
 
 ```bash
 git clone https://github.com/aniketmahurkar/conversation-insights.git
 cd conversation-insights
-python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-# Run demo (no API key needed — uses fallback mode)
+# Run demo (6 industries, no API key needed — uses fallback mode)
 python demo/run_demo.py
 
-# With LLM (set your API key)
+# With LLM
 export OPENAI_API_KEY="sk-..."
 python demo/run_demo.py
+```
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    Pipeline Orchestrator                          │
+│                    (ThreadPoolExecutor, 10 workers)               │
+├──────────┬──────────────┬──────────────┬───────────────────────┤
+│ Preprocess│  LLM Batch   │ Parse Output │  Usage Logger          │
+│           │              │              │                        │
+│ • HTML    │ • Cached     │ • Schema     │ • Token tracking       │
+│ • Emoji   │   prefix     │   normalize  │ • Success rates        │
+│ • Lexicon │ • Per-row    │ • Expand to  │ • JSONL + summary      │
+│ • Chat    │   suffix     │   records    │                        │
+│   words   │ • JSON out   │              │                        │
+└──────────┴──────────────┴──────────────┴───────────────────────┘
+```
+
+### Key Design Patterns
+
+| Pattern | Why |
+|---------|-----|
+| **Cached prefix + per-row suffix** | Static system prompt cached once; only text varies per call — saves tokens |
+| **Taxonomy-constrained classification** | Topics/root causes from YAML allowlists — consistent, aggregatable |
+| **Concurrent batch processing** | ThreadPoolExecutor (10 workers) — processes thousands of conversations |
+| **Structured JSON output** | Enforced schema with graceful fallback for missing fields |
+| **Domain-agnostic** | Swap taxonomy YAML files to adapt to any industry |
+
+## Demo: Multi-Industry
+
+The demo processes conversations from 6 industries:
+
+```
+$ python demo/run_demo.py
+
+Processing 6 conversations across 6 industries...
+
+ID           Industry     Topic                        Sentiment  Resolution
+--------------------------------------------------------------------------------
+ecom_001     e-commerce   shipping and delivery        Negative   resolved
+telco_001    telecom      outage and downtime          Negative   resolved
+saas_001     saas         integration and compatibility Negative  partial
+fin_001      fintech      billing and payments         Negative   resolved
+health_001   health-tech  integration and compatibility Neutral   resolved
+travel_001   travel       cancellation                 Neutral    resolved
 ```
 
 ## Project Structure
@@ -53,93 +87,91 @@ python demo/run_demo.py
 ```
 conversation-insights/
 ├── src/
-│   ├── config.py           # Pipeline configuration
+│   ├── main_job.py         # Pipeline orchestrator (ThreadPoolExecutor)
 │   ├── preprocess.py       # Text cleanup (HTML, emoji, lexicons)
-│   ├── llm_job.py          # LLM calls (cached prefix + suffix)
+│   ├── llm_job.py          # LLM calls (cached prefix + suffix pattern)
 │   ├── parse_output.py     # JSON schema normalization
 │   ├── usage_logger.py     # Token/cost tracking
-│   ├── main_job.py         # Pipeline orchestrator
+│   ├── config.py           # Environment-based configuration
 │   └── prompts/
 │       ├── analysis_prefix.md   # System prompt (cached per batch)
 │       └── analysis_suffix.md   # Per-row template
 ├── config/
-│   ├── topics.yaml         # Topic taxonomy (20 categories)
-│   ├── root_causes.yaml    # Root cause taxonomy (15 categories)
-│   └── lexicons.yaml       # Phrase/chat/emoticon normalization
-├── demo/
-│   └── run_demo.py         # Synthetic conversation demo
-└── output/                 # Generated results
+│   ├── topics.yaml         # Topic taxonomy (20 categories, customizable)
+│   ├── root_causes.yaml    # Root cause taxonomy (17 categories)
+│   └── lexicons.yaml       # Text normalization rules
+└── demo/
+    └── run_demo.py         # Multi-industry demo (6 conversations)
 ```
 
-## Output Schema
+## Customizing for Your Domain
 
-Each conversation produces a structured record with these fields:
+Swap the taxonomy files to adapt to any industry:
 
-| Field | Type | Description |
-|-------|------|-------------|
-| summary | string | 1-3 sentence summary of main issue |
-| sentiment | string | Positive / Negative / Neutral |
-| sentiment_score | float | -1.0 to 1.0 |
-| emotions | list | Distinct customer emotions |
-| primary_topic | string | First expressed issue (from taxonomy) |
-| all_topics | list | All topics in order (from taxonomy) |
-| root_cause_labels | list | Why the issue occurred (from taxonomy) |
-| root_cause_category | list | People / Process / Product |
-| root_cause_details | string | 1-sentence explanation |
-| quality_score | int | 1-5 interaction quality |
-| agent_actions | list | Normalized agent actions |
-| resolution_status | string | resolved / unresolved |
-| resolution_summary | string | Final outcome |
-| self_service_indicator | string | self-serviceable / not self-serviceable |
-| complaint_category | string | Complaint type if present |
-| churn_risk | string | High / Medium / empty |
-| keywords | list | Key terms from conversation |
+```yaml
+# config/topics.yaml — for a healthcare company
+items:
+  - appointment scheduling
+  - prescription refill
+  - insurance coverage
+  - lab results
+  - referral request
+  - billing dispute
+  # ...
+```
+
+```yaml
+# config/topics.yaml — for a gaming company
+items:
+  - account banned
+  - in-app purchase
+  - matchmaking issue
+  - server lag
+  - bug report
+  - feature request
+  # ...
+```
+
+The LLM is constrained to classify into your defined categories only.
 
 ## Configuration
 
-### Taxonomies (`config/topics.yaml`, `config/root_causes.yaml`)
-
-The LLM is constrained to classify into predefined categories only. Add/remove items to customize for your domain:
-
-```yaml
-# config/topics.yaml
-items:
-  - billing inquiry
-  - payment issue
-  - account access
-  - technical error
-  # ... add your own
-```
-
-### Lexicons (`config/lexicons.yaml`)
-
-Preprocessing normalizations applied before LLM analysis:
-
-```yaml
-phrases:
-  "can't log in": "cannot login"
-chat_words:
-  "u": "you"
-  "pls": "please"
-```
-
-### Environment Variables
-
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `LLM_MODEL` | gpt-4o-mini | LLM model to use |
-| `LLM_TEMPERATURE` | 0.3 | Generation temperature |
+| `LLM_MODEL` | gpt-4o-mini | LLM model (any litellm-supported model) |
+| `LLM_TEMPERATURE` | 0.3 | Low = consistent classification |
 | `MAX_WORKERS` | 10 | Concurrent LLM calls |
 | `MAX_RETRIES` | 3 | Retries per failed call |
-| `OPENAI_API_KEY` | — | API key (or ANTHROPIC_API_KEY) |
+| `OPENAI_API_KEY` | — | Or `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` |
+
+## Full Output Schema
+
+| Field | Type | Description |
+|-------|------|-------------|
+| summary | string | 1-3 sentence summary |
+| sentiment | string | Positive / Negative / Neutral |
+| sentiment_score | float | -1.0 to 1.0 |
+| emotions | list | Distinct emotions expressed |
+| primary_topic | string | First issue (from taxonomy) |
+| all_topics | list | All topics in order |
+| root_cause_labels | list | Why it occurred (from taxonomy) |
+| root_cause_category | list | People / Process / Product / Technology |
+| root_cause_details | string | 1-sentence explanation |
+| quality_score | int | 1-5 interaction quality |
+| actions_taken | list | Normalized responder actions |
+| resolution_status | string | resolved / unresolved / partial |
+| resolution_summary | string | Final outcome |
+| self_service_indicator | string | self-serviceable / not |
+| self_service_markers | list | Reasons why |
+| complaint_category | string | Complaint type if present |
+| churn_risk | string | High / Medium / empty |
+| churn_reason | string | Why churn risk exists |
+| keywords | list | Key terms |
+| intent | string | get help / complain / cancel / etc. |
 
 ## LLM Providers
 
-Uses [litellm](https://github.com/BerriAI/litellm) — supports OpenAI, Anthropic, Google Gemini, local models, and 100+ providers.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+Uses [litellm](https://github.com/BerriAI/litellm) — supports OpenAI, Anthropic, Google Gemini, Mistral, local models, and 100+ providers.
 
 ## License
 

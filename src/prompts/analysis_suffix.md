@@ -1,9 +1,9 @@
 # Analyze this conversation
 
-Customer Profile:
+Context:
 $customer_profile
 
-CONVERSATION:
+TEXT:
 """
 $transcript
 """

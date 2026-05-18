@@ -16,7 +16,7 @@ OUTPUT_SCHEMA = {
     "root_cause_category": [],
     "root_cause_details": "",
     "quality_score": 0,
-    "agent_actions": [],
+    "actions_taken": [],
     "resolution_status": "",
     "resolution_summary": "",
     "self_service_indicator": "",
@@ -25,12 +25,13 @@ OUTPUT_SCHEMA = {
     "churn_risk": "",
     "churn_reason": "",
     "keywords": [],
+    "intent": "",
 }
 
 # Fields that default to [] when missing
 LIST_FIELDS = {
     "emotions", "all_topics", "root_cause_labels", "root_cause_category",
-    "agent_actions", "self_service_markers", "keywords",
+    "actions_taken", "self_service_markers", "keywords",
 }
 
 
@@ -45,12 +46,11 @@ def _default_value(field: str) -> Any:
 
 def parse_single(result: dict | None) -> dict[str, Any]:
     """Parse a single LLM result into the canonical schema."""
-    parsed = {}
     if not result:
         return {k: _default_value(k) for k in OUTPUT_SCHEMA}
 
-    # Map LLM output keys to schema keys
     normalized = {_normalize_key(k): v for k, v in result.items()}
+    parsed = {}
     for field in OUTPUT_SCHEMA:
         val = normalized.get(field)
         if val is None:

@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Demo: runs the pipeline on synthetic conversations (fallback mode, no API key needed)."""
+"""Demo: runs the pipeline on multi-industry conversations.
+
+Uses sample conversations inspired by the Bitext Customer Support dataset
+(https://huggingface.co/datasets/bitext/Bitext-customer-support-llm-chatbot-training-dataset)
+which covers e-commerce, telecom, SaaS, fintech, and more.
+"""
 import sys
 from pathlib import Path
 
@@ -7,65 +12,120 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from src.main_job import run_pipeline
 
+# Multi-industry sample conversations (public domain patterns)
 SAMPLE_CONVERSATIONS = [
+    # --- E-commerce ---
     {
-        "id": "conv_001",
+        "id": "ecom_001",
+        "industry": "e-commerce",
         "channel": "chat",
-        "customer_segment": "premium",
         "text": (
-            "Customer: Hi, I can't log in to my account. I've tried resetting my password "
-            "three times and it still doesn't work. This is really frustrating.\n"
-            "Agent: I'm sorry to hear that. Let me look into your account. I can see there's "
-            "a security lock on your account due to multiple failed attempts. I'll remove the "
-            "lock now and send you a fresh reset link.\n"
-            "Customer: Ok thanks, that worked. But why wasn't there any message telling me "
-            "the account was locked? I wasted 30 minutes on this.\n"
-            "Agent: You're right, that's a gap in our error messaging. I'll flag this to our "
-            "product team. Is there anything else I can help with?\n"
-            "Customer: No that's all. Thanks for fixing it quickly at least."
+            "Customer: I ordered a laptop 10 days ago and it still hasn't arrived. "
+            "The tracking says 'label created' since day 2. This is unacceptable.\n"
+            "Agent: I apologize for the delay. Let me check with our shipping partner. "
+            "It looks like the package was lost in transit. I can either send a replacement "
+            "with expedited shipping or issue a full refund.\n"
+            "Customer: Send a replacement please. But I need it by Friday for work.\n"
+            "Agent: Done — replacement shipped via overnight delivery. You'll receive "
+            "tracking within 2 hours. I've also added a $20 credit to your account "
+            "for the inconvenience."
         ),
     },
+    # --- Telecom ---
     {
-        "id": "conv_002",
+        "id": "telco_001",
+        "industry": "telecom",
         "channel": "phone",
-        "customer_segment": "standard",
         "text": (
-            "Customer: I need to cancel my subscription. I've been charged twice this month "
-            "and nobody has helped me resolve it.\n"
-            "Agent: I apologize for the inconvenience. Let me pull up your billing history. "
-            "I can see the duplicate charge from May 3rd. I'll process a refund immediately "
-            "and ensure this doesn't happen again.\n"
-            "Customer: I still want to cancel. This isn't the first time I've had billing "
-            "issues. Last month I was charged for a feature I never signed up for.\n"
-            "Agent: I understand your frustration. The refund will appear in 3-5 business days. "
-            "Regarding cancellation, I can process that now. Would you like me to proceed?\n"
-            "Customer: Yes, please cancel it."
+            "Customer: My internet has been dropping every 30 minutes for the past week. "
+            "I work from home and this is costing me money. I've already restarted the "
+            "router multiple times.\n"
+            "Agent: I can see intermittent signal drops on your line. There's a known "
+            "issue with the node serving your area — maintenance is scheduled for tomorrow. "
+            "In the meantime, I can provision a temporary 5G hotspot at no charge.\n"
+            "Customer: A week of outages and you're just now fixing it? I'm paying for "
+            "500 Mbps and getting nothing. I want a credit for this month.\n"
+            "Agent: Absolutely. I've applied a full month credit to your next bill. "
+            "The hotspot will arrive today via courier."
         ),
     },
+    # --- SaaS ---
     {
-        "id": "conv_003",
-        "channel": "chat",
-        "customer_segment": "enterprise",
+        "id": "saas_001",
+        "industry": "saas",
+        "channel": "email",
         "text": (
-            "Customer: Our API integration stopped working after your last update. "
-            "We're getting 500 errors on the /v2/transactions endpoint. This is blocking "
-            "our month-end close.\n"
-            "Agent: I see the issue. Our v2.3 release changed the authentication header format. "
-            "You'll need to update from Bearer token to OAuth2. Here's the migration guide: "
-            "docs.example.com/v2-migration.\n"
-            "Customer: Why wasn't this communicated before the release? We have SLA requirements.\n"
-            "Agent: You're right, this should have been in the changelog and communicated via email. "
-            "I'm escalating this to our API team. In the meantime, you can use the v2.2 endpoint "
-            "which is still active for 30 days.\n"
-            "Customer: Fine, we'll use the fallback. But we need a proper deprecation policy going forward."
+            "Customer: We upgraded to the Enterprise plan last week but our API rate "
+            "limits haven't changed. We're still getting 429 errors at 100 req/s. "
+            "The docs say Enterprise gets 1000 req/s.\n"
+            "Agent: Thank you for flagging this. I can see your account was upgraded "
+            "in our billing system but the rate limit configuration wasn't propagated "
+            "to the API gateway. This is a known sync issue we're fixing. I've manually "
+            "updated your limits — they should take effect within 5 minutes.\n"
+            "Customer: Thanks. Can you also confirm our webhook endpoints are on the "
+            "Enterprise SLA? We need the 99.99% guarantee for our production system."
+        ),
+    },
+    # --- Fintech ---
+    {
+        "id": "fin_001",
+        "industry": "fintech",
+        "channel": "chat",
+        "text": (
+            "Customer: I see two identical charges of $49.99 on my statement from "
+            "yesterday. I only made one purchase. Please reverse the duplicate.\n"
+            "Agent: I can see the duplicate charge. This happened due to a timeout "
+            "during payment processing — the first attempt appeared to fail but "
+            "actually went through. I've initiated a reversal for the duplicate. "
+            "It will appear on your statement within 3-5 business days.\n"
+            "Customer: This is the second time this has happened. Is there a fix "
+            "coming or should I switch to a different payment method?\n"
+            "Agent: Our engineering team deployed a fix for the timeout handling "
+            "last week. The duplicate you saw was from before that fix. It shouldn't "
+            "recur, but I've flagged your account for monitoring."
+        ),
+    },
+    # --- Healthcare/Wellness ---
+    {
+        "id": "health_001",
+        "industry": "health-tech",
+        "channel": "chat",
+        "text": (
+            "Customer: I can't sync my fitness tracker with the app anymore. "
+            "It was working fine until the last app update. Now it just says "
+            "'device not found' even though Bluetooth is on.\n"
+            "Agent: The v4.2 update changed how we handle Bluetooth LE connections. "
+            "Please try: Settings > Connected Devices > Forget Device, then re-pair. "
+            "If that doesn't work, there's a hotfix in v4.2.1 rolling out today.\n"
+            "Customer: The forget and re-pair worked! But I lost my last 3 days of "
+            "sleep data. Is that recoverable?\n"
+            "Agent: Your data is stored on the device for 7 days. Once synced, "
+            "it should backfill automatically. Give it about 10 minutes."
+        ),
+    },
+    # --- Travel ---
+    {
+        "id": "travel_001",
+        "industry": "travel",
+        "channel": "phone",
+        "text": (
+            "Customer: I need to cancel my flight booking for next Tuesday. "
+            "My plans changed and I can't travel anymore.\n"
+            "Agent: I can help with that. Your fare class allows free cancellation "
+            "up to 24 hours before departure. Since your flight is 5 days out, "
+            "you'll receive a full refund to your original payment method.\n"
+            "Customer: How long will the refund take?\n"
+            "Agent: Refunds typically process within 7-10 business days. "
+            "I've cancelled the booking and you'll receive a confirmation email shortly."
         ),
     },
 ]
 
 
 def main():
-    print("=== Conversation Insights Pipeline Demo ===\n")
-    print(f"Processing {len(SAMPLE_CONVERSATIONS)} conversations...\n")
+    print("=== Conversation Insights Pipeline — Multi-Industry Demo ===\n")
+    print(f"Processing {len(SAMPLE_CONVERSATIONS)} conversations across "
+          f"{len(set(c['industry'] for c in SAMPLE_CONVERSATIONS))} industries...\n")
 
     results = run_pipeline(
         records=SAMPLE_CONVERSATIONS,
@@ -78,10 +138,13 @@ def main():
     print(f"Usage log written to output/usage_summary.json\n")
 
     # Print summary
+    print(f"{'ID':<12} {'Industry':<12} {'Topic':<28} {'Sentiment':<10} {'Resolution'}")
+    print("-" * 80)
     for r in results:
-        print(f"  [{r['id']}] {r.get('primary_topic', 'N/A')} | "
-              f"Sentiment: {r.get('sentiment', 'N/A')} | "
-              f"Resolution: {r.get('resolution_status', 'N/A')}")
+        print(f"{r['id']:<12} {r.get('industry',''):<12} "
+              f"{r.get('primary_topic', 'N/A'):<28} "
+              f"{r.get('sentiment', 'N/A'):<10} "
+              f"{r.get('resolution_status', 'N/A')}")
 
 
 if __name__ == "__main__":

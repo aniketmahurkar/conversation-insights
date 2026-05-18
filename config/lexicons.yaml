@@ -1,4 +1,4 @@
-# Lexicon normalization for preprocessing
+# Lexicon normalization — domain-agnostic text cleanup
 version: "1.0"
 
 phrases:
@@ -6,6 +6,8 @@ phrases:
   "won't let me": "does not allow"
   "doesn't work": "not functioning"
   "messed up": "error occurred"
+  "ripped off": "overcharged"
+  "no one helped": "unresolved by support"
 
 chat_words:
   "u": "you"
@@ -17,6 +19,9 @@ chat_words:
   "tbh": "to be honest"
   "asap": "as soon as possible"
   "fyi": "for your information"
+  "nvm": "never mind"
+  "smh": "shaking my head"
+  "imo": "in my opinion"
 
 emoticons:
   ":)": "happy"
@@ -24,3 +29,4 @@ emoticons:
   ":D": "very happy"
   ":/": "confused"
   "<3": "love"
+  ">:(": "angry"
